@@ -1,0 +1,231 @@
+
+.dashboard-content {
+  display: flex;
+  flex-direction: column;
+  gap: 25px;
+}
+
+.welcome-section {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.welcome-section h1 {
+  font-size: 25px;
+  color: #26334b;
+}
+
+.welcome-section p {
+  font-size: 13px;
+  color: #8995a8;
+  margin-top: 6px;
+}
+
+.refresh-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 15px;
+  border: 1px solid #e2e7f0;
+  border-radius: 8px;
+  background: white;
+  color: #586b9c;
+  font-weight: 600;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 17px;
+}
+
+.stat-card,
+.chart-card,
+.recent-card {
+  background: white;
+  border: 1px solid #edf0f5;
+  border-radius: 13px;
+  padding: 21px;
+}
+
+.stat-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #8490a3;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.stat-icon {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+}
+
+.stat-icon.blue { background: #edf0ff; color: #7487db; }
+.stat-icon.green { background: #e7f6ef; color: #55a88b; }
+.stat-icon.purple { background: #f0eafd; color: #9477c8; }
+.stat-icon.red { background: #fff0ef; color: #d97878; }
+.stat-icon.orange { background: #fff4e8; color: #d79a53; }
+.stat-icon.teal { background: #e7f5f4; color: #4caaa3; }
+
+.stat-card h2 {
+  font-size: 29px;
+  margin-top: 18px;
+  color: #26334b;
+}
+
+.stat-card p {
+  font-size: 11px;
+  color: #9aa5b6;
+  margin-top: 5px;
+}
+
+.charts-grid {
+  display: grid;
+  grid-template-columns: 0.85fr 1.5fr;
+  gap: 18px;
+}
+
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.section-heading h3 {
+  font-size: 15px;
+  color: #26334b;
+}
+
+.section-heading p {
+  font-size: 11px;
+  color: #9aa5b6;
+  margin-top: 5px;
+}
+
+.chart-legend {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 10px;
+  color: #8490a3;
+}
+
+.legend-item strong {
+  margin-left: auto;
+  color: #26334b;
+}
+
+.legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.table-wrapper {
+  overflow-x: auto;
+}
+
+.recent-card table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+
+.recent-card th {
+  font-size: 10px;
+  color: #929daf;
+  text-align: left;
+  padding: 13px 12px;
+  background: #f8f9fc;
+}
+
+.recent-card td {
+  font-size: 11px;
+  color: #64718a;
+  padding: 15px 12px;
+  border-bottom: 1px solid #f0f2f6;
+}
+
+.task-title {
+  color: #26334b !important;
+  font-weight: 600;
+}
+
+.status,
+.priority {
+  display: inline-block;
+  padding: 5px 8px;
+  border-radius: 20px;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.status.completed { background: #e7f6ef; color: #389575; }
+.status.pending { background: #fff5e7; color: #c08a39; }
+.status.in_progress { background: #edf0ff; color: #657bd0; }
+.status.delayed { background: #fff0ef; color: #d26767; }
+.status.cancelled { background: #edf0f3; color: #718096; }
+
+.priority.low { background: #edf5f0; color: #568b6b; }
+.priority.medium { background: #fff5e7; color: #c08a39; }
+.priority.high { background: #fff0e8; color: #d17c4e; }
+.priority.critical { background: #ffebeb; color: #cc5555; }
+
+.summary-note {
+  background: #edf0ff;
+  border-radius: 11px;
+  padding: 20px;
+  color: #56689e;
+  font-size: 12px;
+}
+
+.summary-note p {
+  margin-top: 6px;
+  line-height: 1.7;
+}
+
+.empty-message {
+  color: #929daf;
+  font-size: 12px;
+  text-align: center;
+  padding: 25px;
+}
+
+@media (max-width: 1100px) {
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .charts-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .welcome-section {
+    align-items: flex-start;
+    gap: 15px;
+    flex-direction: column;
+  }
+
+  .top-header {
+    height: 75px;
+  }
+}
