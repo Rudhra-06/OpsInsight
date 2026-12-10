@@ -1,0 +1,567 @@
+/* ─── Knowledge Assistant Page Layout ─────────────────────────────────────── */
+
+.ka-layout {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  grid-template-rows: 1fr;
+  gap: 20px;
+  height: calc(100vh - 88px - 60px); /* full page minus header and page padding */
+  min-height: 500px;
+}
+
+/* ─── Left Panel: Document Management ───────────────────────────────────────── */
+
+.ka-docs-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow-y: auto;
+}
+
+.ka-panel-card {
+  background: white;
+  border: 1px solid #edf0f5;
+  border-radius: 13px;
+  padding: 20px;
+}
+
+.ka-panel-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #26334b;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+/* Upload Zone */
+.ka-upload-zone {
+  border: 2px dashed #d4d9e8;
+  border-radius: 10px;
+  padding: 22px 16px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+  position: relative;
+}
+
+.ka-upload-zone:hover,
+.ka-upload-zone.drag-over {
+  border-color: #7487db;
+  background: #f5f7ff;
+}
+
+.ka-upload-zone input[type="file"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+}
+
+.ka-upload-icon {
+  width: 42px;
+  height: 42px;
+  background: #edf0ff;
+  color: #7487db;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 10px;
+}
+
+.ka-upload-zone p {
+  font-size: 12px;
+  color: #8995a8;
+  margin-bottom: 4px;
+}
+
+.ka-upload-zone span {
+  font-size: 10px;
+  color: #b0bac9;
+}
+
+.ka-upload-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 8px 14px;
+  background: #7487db;
+  color: white;
+  border: none;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.ka-upload-btn:hover {
+  background: #5f71cc;
+}
+
+.ka-upload-btn:disabled {
+  background: #b0bac9;
+  cursor: not-allowed;
+}
+
+/* Upload progress bar */
+.ka-upload-progress {
+  margin-top: 10px;
+  background: #edf0f5;
+  border-radius: 20px;
+  height: 5px;
+  overflow: hidden;
+}
+
+.ka-upload-progress-bar {
+  height: 100%;
+  background: #7487db;
+  border-radius: 20px;
+  animation: ka-progress-pulse 1s ease-in-out infinite;
+}
+
+@keyframes ka-progress-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+/* Document List */
+.ka-doc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 340px;
+  overflow-y: auto;
+}
+
+.ka-doc-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 12px;
+  background: #f8f9fc;
+  border-radius: 9px;
+  border: 1px solid #edf0f5;
+}
+
+.ka-doc-icon {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.ka-doc-icon.pdf  { background: #fff0ef; color: #d26767; }
+.ka-doc-icon.docx { background: #edf0ff; color: #657bd0; }
+.ka-doc-icon.txt  { background: #e7f5f4; color: #4caaa3; }
+
+.ka-doc-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.ka-doc-name {
+  font-size: 11px;
+  font-weight: 600;
+  color: #26334b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ka-doc-meta {
+  font-size: 10px;
+  color: #9aa5b6;
+  margin-top: 2px;
+}
+
+.ka-doc-status {
+  display: inline-block;
+  padding: 3px 7px;
+  border-radius: 20px;
+  font-size: 9px;
+  font-weight: 700;
+  margin-top: 4px;
+}
+
+.ka-doc-status.ready      { background: #e7f6ef; color: #389575; }
+.ka-doc-status.pending    { background: #fff5e7; color: #c08a39; }
+.ka-doc-status.processing { background: #edf0ff; color: #657bd0; }
+.ka-doc-status.failed     { background: #fff0ef; color: #d26767; }
+
+.ka-doc-delete {
+  background: none;
+  border: none;
+  color: #b0bac9;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 5px;
+  transition: color 0.2s;
+  flex-shrink: 0;
+}
+
+.ka-doc-delete:hover {
+  color: #d26767;
+}
+
+.ka-empty-docs {
+  text-align: center;
+  color: #b0bac9;
+  font-size: 12px;
+  padding: 20px 0;
+}
+
+/* ─── Right Panel: Chat Interface ─────────────────────────────────────────── */
+
+.ka-chat-panel {
+  display: flex;
+  flex-direction: column;
+  background: white;
+  border: 1px solid #edf0f5;
+  border-radius: 13px;
+  overflow: hidden;
+}
+
+.ka-chat-header {
+  padding: 18px 22px;
+  border-bottom: 1px solid #edf0f5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ka-chat-header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ka-chat-avatar {
+  width: 38px;
+  height: 38px;
+  background: linear-gradient(135deg, #7487db, #9477c8);
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  color: white;
+}
+
+.ka-chat-header h3 {
+  font-size: 14px;
+  color: #26334b;
+  font-weight: 700;
+}
+
+.ka-chat-header p {
+  font-size: 11px;
+  color: #9aa5b6;
+  margin-top: 2px;
+}
+
+.ka-clear-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  background: #f5f7fb;
+  border: 1px solid #edf0f5;
+  border-radius: 7px;
+  color: #8995a8;
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.ka-clear-btn:hover {
+  background: #fff0ef;
+  border-color: #f5c6c6;
+  color: #d26767;
+}
+
+/* Chat messages area */
+.ka-chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* Welcome / empty state */
+.ka-welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  text-align: center;
+  padding: 40px;
+  color: #9aa5b6;
+}
+
+.ka-welcome-icon {
+  width: 56px;
+  height: 56px;
+  background: #edf0ff;
+  color: #7487db;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 16px;
+}
+
+.ka-welcome h3 {
+  font-size: 16px;
+  color: #26334b;
+  margin-bottom: 8px;
+}
+
+.ka-welcome p {
+  font-size: 12px;
+  line-height: 1.6;
+  max-width: 320px;
+}
+
+/* Individual chat messages */
+.ka-message {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.ka-message.user {
+  flex-direction: row-reverse;
+}
+
+.ka-msg-avatar {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.ka-message.ai   .ka-msg-avatar { background: linear-gradient(135deg, #7487db, #9477c8); color: white; }
+.ka-message.user .ka-msg-avatar { background: #e6eafd; color: #687bd1; }
+
+.ka-msg-body {
+  max-width: 75%;
+}
+
+.ka-message.user .ka-msg-body {
+  align-items: flex-end;
+}
+
+.ka-msg-bubble {
+  padding: 12px 15px;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.6;
+  word-wrap: break-word;
+}
+
+.ka-message.ai   .ka-msg-bubble {
+  background: #f5f7fb;
+  border: 1px solid #edf0f5;
+  color: #26334b;
+  border-top-left-radius: 4px;
+}
+
+.ka-message.user .ka-msg-bubble {
+  background: #7487db;
+  color: white;
+  border-top-right-radius: 4px;
+}
+
+/* Markdown-style bold within AI response */
+.ka-msg-bubble strong { font-weight: 700; }
+.ka-msg-bubble em     { font-style: italic; }
+
+.ka-msg-time {
+  font-size: 10px;
+  color: #b0bac9;
+  margin-top: 5px;
+  padding: 0 2px;
+}
+
+.ka-message.user .ka-msg-time {
+  text-align: right;
+}
+
+/* Source citations */
+.ka-sources {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ka-sources-label {
+  font-size: 10px;
+  font-weight: 700;
+  color: #9aa5b6;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+
+.ka-source-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  background: #edf0ff;
+  border-radius: 20px;
+  font-size: 10px;
+  color: #657bd0;
+  font-weight: 600;
+  max-width: fit-content;
+}
+
+/* Typing / loading indicator */
+.ka-typing {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 15px;
+  background: #f5f7fb;
+  border: 1px solid #edf0f5;
+  border-radius: 12px;
+  border-top-left-radius: 4px;
+  width: fit-content;
+}
+
+.ka-typing-dot {
+  width: 7px;
+  height: 7px;
+  background: #9aa5b6;
+  border-radius: 50%;
+  animation: ka-bounce 1.2s ease-in-out infinite;
+}
+
+.ka-typing-dot:nth-child(2) { animation-delay: 0.2s; }
+.ka-typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes ka-bounce {
+  0%, 80%, 100% { transform: translateY(0); }
+  40%           { transform: translateY(-6px); }
+}
+
+/* Chat input bar */
+.ka-chat-input-area {
+  padding: 16px 22px;
+  border-top: 1px solid #edf0f5;
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+}
+
+.ka-input-wrapper {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  background: #f5f7fb;
+  border: 1px solid #edf0f5;
+  border-radius: 10px;
+  padding: 10px 14px;
+  gap: 8px;
+  transition: border-color 0.2s;
+}
+
+.ka-input-wrapper:focus-within {
+  border-color: #7487db;
+  background: white;
+}
+
+.ka-input-wrapper textarea {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 13px;
+  color: #26334b;
+  resize: none;
+  max-height: 120px;
+  min-height: 22px;
+  line-height: 1.5;
+}
+
+.ka-input-wrapper textarea::placeholder {
+  color: #b0bac9;
+}
+
+.ka-send-btn {
+  width: 40px;
+  height: 40px;
+  background: #7487db;
+  color: white;
+  border: none;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background 0.2s;
+  flex-shrink: 0;
+}
+
+.ka-send-btn:hover:not(:disabled) {
+  background: #5f71cc;
+}
+
+.ka-send-btn:disabled {
+  background: #b0bac9;
+  cursor: not-allowed;
+}
+
+/* Error banner */
+.ka-error-banner {
+  margin: 8px 22px;
+  padding: 10px 14px;
+  background: #fff0ef;
+  border: 1px solid #f5c6c6;
+  border-radius: 8px;
+  color: #d26767;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+/* ─── Responsive ─────────────────────────────────────────────────────────── */
+
+@media (max-width: 1100px) {
+  .ka-layout {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+    height: auto;
+    min-height: calc(100vh - 88px - 60px);
+  }
+
+  .ka-docs-panel {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    overflow-y: visible;
+  }
+
+  .ka-chat-panel {
+    min-height: 500px;
+  }
+}
+
+@media (max-width: 700px) {
+  .ka-docs-panel {
+    grid-template-columns: 1fr;
+  }
+}

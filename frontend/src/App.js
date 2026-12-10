@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Sidebar from "./components/Sidebar";
 import Header from "./components/Header";
 import Dashboard from "./pages/Dashboard";
+import KnowledgeAssistant from "./pages/KnowledgeAssistant";
 
 import "./App.css";
 
@@ -23,7 +24,9 @@ function App() {
         <div className="page-container">
           {activePage === "Overview" && <Dashboard />}
 
-          {activePage !== "Overview" && (
+          {activePage === "AI Assistant" && <KnowledgeAssistant />}
+
+          {activePage !== "Overview" && activePage !== "AI Assistant" && (
             <div className="placeholder-page">
               <h2>{activePage}</h2>
               <p>This module will be implemented next.</p>

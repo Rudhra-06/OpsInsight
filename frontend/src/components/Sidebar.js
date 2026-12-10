@@ -8,6 +8,7 @@ import {
     BarChart3,
     Settings,
     Activity,
+    BrainCircuit,
 } from "lucide-react";
 import "../styles/Sidebar.css";
 
@@ -17,6 +18,7 @@ const menuItems = [
     { name: "Employees", icon: Users },
     { name: "Tasks", icon: ClipboardList },
     { name: "Analytics", icon: BarChart3 },
+    { name: "AI Assistant", icon: BrainCircuit },
     { name: "Settings", icon: Settings },
 ];
 
