@@ -9,20 +9,24 @@ public class DepartmentDTO {
     private String name;
     private String code;
     private String description;
+    private String manager;
     private Boolean active;
     private LocalDateTime createdAt;
+    private Long employeeCount;
 
     public DepartmentDTO() {}
 
     public DepartmentDTO(Long id, String name, String code,
-                         String description, Boolean active,
-                         LocalDateTime createdAt) {
+                         String description, String manager, Boolean active,
+                         LocalDateTime createdAt, Long employeeCount) {
         this.id = id;
         this.name = name;
         this.code = code;
         this.description = description;
+        this.manager = manager;
         this.active = active;
         this.createdAt = createdAt;
+        this.employeeCount = employeeCount;
     }
 
     public Long getId() { return id; }
@@ -39,6 +43,9 @@ public class DepartmentDTO {
         this.description = description;
     }
 
+    public String getManager() { return manager; }
+    public void setManager(String manager) { this.manager = manager; }
+
     public Boolean getActive() { return active; }
     public void setActive(Boolean active) { this.active = active; }
 
@@ -46,4 +53,7 @@ public class DepartmentDTO {
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
     }
+
+    public Long getEmployeeCount() { return employeeCount; }
+    public void setEmployeeCount(Long employeeCount) { this.employeeCount = employeeCount; }
 }

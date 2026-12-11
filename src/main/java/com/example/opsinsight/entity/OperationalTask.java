@@ -48,7 +48,9 @@ public class OperationalTask {
 
     @PrePersist
     public void prePersist() {
-        createdAt = LocalDateTime.now();
+        if (createdAt == null) {
+            createdAt = LocalDateTime.now();
+        }
 
         if (status == null) {
             status = TaskStatus.PENDING;
@@ -81,6 +83,7 @@ public class OperationalTask {
     public void setStatus(TaskStatus status) { this.status = status; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
+    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
 
     public LocalDateTime getDueDate() { return dueDate; }
     public void setDueDate(LocalDateTime dueDate) {

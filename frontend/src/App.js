@@ -4,6 +4,11 @@ import React, { useState } from "react";
 import Sidebar from "./components/Sidebar";
 import Header from "./components/Header";
 import Dashboard from "./pages/Dashboard";
+import Departments from "./pages/Departments";
+import Employees from "./pages/Employees";
+import Tasks from "./pages/Tasks";
+import Analytics from "./pages/Analytics";
+import Settings from "./pages/Settings";
 import KnowledgeAssistant from "./pages/KnowledgeAssistant";
 
 import "./App.css";
@@ -26,12 +31,11 @@ function App() {
 
           {activePage === "AI Assistant" && <KnowledgeAssistant />}
 
-          {activePage !== "Overview" && activePage !== "AI Assistant" && (
-            <div className="placeholder-page">
-              <h2>{activePage}</h2>
-              <p>This module will be implemented next.</p>
-            </div>
-          )}
+          {activePage === "Departments" && <Departments />}
+          {activePage === "Employees" && <Employees />}
+          {activePage === "Tasks" && <Tasks />}
+          {activePage === "Analytics" && <Analytics />}
+          {activePage === "Settings" && <Settings />}
         </div>
       </main>
     </div>

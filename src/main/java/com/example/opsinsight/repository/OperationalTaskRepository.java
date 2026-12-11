@@ -15,6 +15,8 @@ public interface OperationalTaskRepository
 
     List<OperationalTask> findByStatus(TaskStatus status);
 
+    boolean existsByTitle(String title);
+
     List<OperationalTask> findByDepartmentIdAndStatus(
             Long departmentId, TaskStatus status);
 

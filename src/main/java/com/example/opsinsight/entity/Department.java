@@ -21,6 +21,9 @@ public class Department {
     @Column(length = 500)
     private String description;
 
+    @Column(length = 100)
+    private String manager;
+
     @Column(nullable = false)
     private Boolean active = true;
 
@@ -28,7 +31,9 @@ public class Department {
 
     @PrePersist
     public void prePersist() {
-        createdAt = LocalDateTime.now();
+        if (createdAt == null) {
+            createdAt = LocalDateTime.now();
+        }
         if (active == null) {
             active = true;
         }
@@ -48,8 +53,12 @@ public class Department {
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }
 
+    public String getManager() { return manager; }
+    public void setManager(String manager) { this.manager = manager; }
+
     public Boolean getActive() { return active; }
     public void setActive(Boolean active) { this.active = active; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
+    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
 }

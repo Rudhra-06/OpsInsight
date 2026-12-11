@@ -43,6 +43,10 @@ public class TaskStatusHistoryService {
     }
 
     public boolean hasHistory(Long taskId) {
-    return historyRepository.countByTaskId(taskId) > 0;
-}
+        return historyRepository.countByTaskId(taskId) > 0;
+    }
+
+    public void deleteTaskHistory(Long taskId) {
+        historyRepository.deleteByTaskId(taskId);
+    }
 }

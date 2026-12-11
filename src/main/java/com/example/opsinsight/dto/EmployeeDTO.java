@@ -1,12 +1,15 @@
 
 package com.example.opsinsight.dto;
 
+import java.time.LocalDate;
+
 public class EmployeeDTO {
 
     private Long id;
     private String name;
     private String email;
     private String designation;
+    private LocalDate joiningDate;
     private Double weeklyCapacityHours;
     private Boolean active;
     private Long departmentId;
@@ -27,6 +30,9 @@ public class EmployeeDTO {
     public void setDesignation(String designation) {
         this.designation = designation;
     }
+
+    public LocalDate getJoiningDate() { return joiningDate; }
+    public void setJoiningDate(LocalDate joiningDate) { this.joiningDate = joiningDate; }
 
     public Double getWeeklyCapacityHours() {
         return weeklyCapacityHours;

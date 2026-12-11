@@ -10,4 +10,5 @@ public interface TaskStatusHistoryRepository
 
     List<TaskStatusHistory> findByTaskIdOrderByChangedAtAsc(Long taskId);
     long countByTaskId(Long taskId);
+    void deleteByTaskId(Long taskId);
 }

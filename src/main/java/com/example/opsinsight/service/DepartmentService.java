@@ -36,8 +36,10 @@ public class DepartmentService {
                 department.getName(),
                 department.getCode(),
                 department.getDescription(),
+                department.getManager(),
                 department.getActive(),
-                department.getCreatedAt()
+                department.getCreatedAt(),
+                employeeRepository.countByDepartmentId(department.getId())
         );
     }
 
@@ -65,6 +67,7 @@ public class DepartmentService {
         department.setName(dto.getName().trim());
         department.setCode(dto.getCode().trim().toUpperCase());
         department.setDescription(dto.getDescription());
+        department.setManager(dto.getManager());
         department.setActive(true);
 
         return convertToDTO(departmentRepository.save(department));
@@ -119,6 +122,7 @@ public class DepartmentService {
         department.setName(dto.getName().trim());
         department.setCode(dto.getCode().trim().toUpperCase());
         department.setDescription(dto.getDescription());
+        department.setManager(dto.getManager());
 
         if (dto.getActive() != null) {
             department.setActive(dto.getActive());

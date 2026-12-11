@@ -12,6 +12,7 @@ import com.example.opsinsight.repository.OperationalTaskRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @Service
@@ -38,6 +39,7 @@ public class EmployeeService {
         dto.setName(employee.getName());
         dto.setEmail(employee.getEmail());
         dto.setDesignation(employee.getDesignation());
+        dto.setJoiningDate(employee.getJoiningDate());
         dto.setWeeklyCapacityHours(employee.getWeeklyCapacityHours());
         dto.setActive(employee.getActive());
         dto.setDepartmentId(employee.getDepartment().getId());
@@ -81,6 +83,8 @@ public class EmployeeService {
         employee.setName(dto.getName().trim());
         employee.setEmail(dto.getEmail().trim().toLowerCase());
         employee.setDesignation(dto.getDesignation());
+        employee.setJoiningDate(dto.getJoiningDate() == null
+                ? LocalDate.now() : dto.getJoiningDate());
 
         double capacity = dto.getWeeklyCapacityHours() == null
                 ? 40.0 : dto.getWeeklyCapacityHours();
@@ -168,6 +172,9 @@ public class EmployeeService {
         employee.setName(dto.getName().trim());
         employee.setEmail(dto.getEmail().trim().toLowerCase());
         employee.setDesignation(dto.getDesignation());
+        if (dto.getJoiningDate() != null) {
+            employee.setJoiningDate(dto.getJoiningDate());
+        }
         employee.setDepartment(department);
 
         if (dto.getWeeklyCapacityHours() != null) {

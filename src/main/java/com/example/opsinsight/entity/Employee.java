@@ -2,6 +2,7 @@
 package com.example.opsinsight.entity;
 
 import jakarta.persistence.*;
+import java.time.LocalDate;
 
 @Entity
 @Table(name = "employees")
@@ -18,6 +19,8 @@ public class Employee {
     private String email;
 
     private String designation;
+
+    private LocalDate joiningDate;
 
     @Column(nullable = false)
     private Double weeklyCapacityHours = 40.0;
@@ -42,6 +45,9 @@ public class Employee {
 
     public String getDesignation() { return designation; }
     public void setDesignation(String designation) { this.designation = designation; }
+
+    public LocalDate getJoiningDate() { return joiningDate; }
+    public void setJoiningDate(LocalDate joiningDate) { this.joiningDate = joiningDate; }
 
     public Double getWeeklyCapacityHours() { return weeklyCapacityHours; }
     public void setWeeklyCapacityHours(Double hours) {

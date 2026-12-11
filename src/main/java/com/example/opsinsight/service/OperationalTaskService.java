@@ -330,6 +330,7 @@ public class OperationalTaskService {
                         new ResourceNotFoundException(
                                 "Task not found with ID: " + id));
 
+        historyService.deleteTaskHistory(id);
         taskRepository.delete(task);
     }
 
