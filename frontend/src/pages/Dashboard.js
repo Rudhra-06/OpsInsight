@@ -45,7 +45,6 @@ function Dashboard() {
       setDepartments(departmentResponse.data);
       setEmployees(employeeResponse.data);
     } catch (err) {
-      console.error("Dashboard loading error:", err);
       setError("Unable to load dashboard data. Check your backend connection.");
     } finally {
       setLoading(false);

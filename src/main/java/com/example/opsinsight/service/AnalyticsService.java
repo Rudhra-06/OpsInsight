@@ -39,9 +39,7 @@ public class AnalyticsService {
         List<OperationalTask> tasks = taskRepository.findAll();
         List<Department> departments = departmentRepository.findAll();
         long totalEmployees = employeeRepository.count();
-        long activeEmployees = employeeRepository.findAll().stream()
-                .filter(employee -> Boolean.TRUE.equals(employee.getActive()))
-                .count();
+        long activeEmployees = employeeRepository.countByActive(true);
         LocalDateTime now = LocalDateTime.now();
 
         Map<TaskStatus, Long> statusCounts = new LinkedHashMap<>();

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Bell, Check, Monitor, Save } from "lucide-react";
 import "../styles/Management.css";
 
@@ -10,18 +10,23 @@ const defaults = {
 };
 
 function Settings() {
-  const [settings, setSettings] = useState(defaults);
+  const [settings, setSettings] = useState(() => {
+    try {
+      const stored = localStorage.getItem("opsinsight-settings");
+      return stored ? { ...defaults, ...JSON.parse(stored) } : defaults;
+    } catch {
+      return defaults;
+    }
+  });
   const [saved, setSaved] = useState(false);
-
-  useEffect(() => {
-    const stored = localStorage.getItem("opsinsight-settings");
-    if (stored) setSettings({ ...defaults, ...JSON.parse(stored) });
-  }, []);
+  const savedTimer = useRef(null);
 
   useEffect(() => {
     document.body.classList.toggle("compact-tables", settings.compactTables);
     return () => document.body.classList.remove("compact-tables");
   }, [settings.compactTables]);
+
+  useEffect(() => () => window.clearTimeout(savedTimer.current), []);
 
   const update = (key, value) => setSettings((current) => ({ ...current, [key]: value }));
 
@@ -29,7 +34,8 @@ function Settings() {
     event.preventDefault();
     localStorage.setItem("opsinsight-settings", JSON.stringify(settings));
     setSaved(true);
-    window.setTimeout(() => setSaved(false), 2200);
+    window.clearTimeout(savedTimer.current);
+    savedTimer.current = window.setTimeout(() => setSaved(false), 2200);
   };
 
   return (

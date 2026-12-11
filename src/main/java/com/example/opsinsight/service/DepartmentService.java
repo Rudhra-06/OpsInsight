@@ -11,7 +11,9 @@ import com.example.opsinsight.repository.OperationalTaskRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class DepartmentService {
@@ -76,9 +78,23 @@ public class DepartmentService {
     @Transactional(readOnly = true)
     public List<DepartmentDTO> getAllDepartments() {
 
+        Map<Long, Long> employeeCounts = new HashMap<>();
+        employeeRepository.countEmployeesByDepartment()
+                .forEach(row -> employeeCounts.put(
+                        ((Number) row[0]).longValue(),
+                        ((Number) row[1]).longValue()));
+
         return departmentRepository.findAll()
                 .stream()
-                .map(this::convertToDTO)
+                .map(department -> new DepartmentDTO(
+                        department.getId(),
+                        department.getName(),
+                        department.getCode(),
+                        department.getDescription(),
+                        department.getManager(),
+                        department.getActive(),
+                        department.getCreatedAt(),
+                        employeeCounts.getOrDefault(department.getId(), 0L)))
                 .toList();
     }
 
