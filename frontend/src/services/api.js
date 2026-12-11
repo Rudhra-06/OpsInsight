@@ -21,23 +21,9 @@ export const createTask = (data) =>
 export const updateTaskStatus = (id, data) =>
     API.patch(`/tasks/${id}/status`, data);
 
-// ─── RAG / Knowledge Assistant APIs ──────────────────────────────────────────
+// ─── AI Answer (stateless — chunks retrieved browser-side) ──────────────────
 
-export const uploadDocument = (formData) =>
-    API.post("/documents/upload", formData, {
-        headers: { "Content-Type": "multipart/form-data" },
-    });
-
-export const getDocuments = () => API.get("/documents");
-
-export const getDocumentStatus = (id) => API.get(`/documents/${id}`);
-
-export const deleteDocument = (id) => API.delete(`/documents/${id}`);
-
-export const sendChatMessage = (question, sessionId) =>
-    API.post("/rag/chat", { question, sessionId });
-
-export const clearConversation = (sessionId) =>
-    API.delete(`/rag/history/${sessionId}`);
+export const askQuestion = (question, chunks) =>
+    API.post("/ai/answer", { question, chunks });
 
 export default API;

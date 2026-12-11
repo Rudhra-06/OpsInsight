@@ -8,6 +8,24 @@ jest.mock('./services/api', () => ({
   getEmployees: jest.fn(),
 }));
 
+jest.mock('./services/pdfService', () => ({
+  extractPdfText: jest.fn(),
+  chunkPages: jest.fn(),
+  retrieveChunks: jest.fn(),
+}));
+
+jest.mock('./services/indexedDbService', () => ({
+  saveDocument: jest.fn(),
+  getDocuments: jest.fn().mockResolvedValue([]),
+  deleteDocument: jest.fn(),
+  saveChunks: jest.fn(),
+  getAllChunks: jest.fn().mockResolvedValue([]),
+  deleteChunksByDocumentId: jest.fn(),
+  saveMessage: jest.fn(),
+  getConversation: jest.fn().mockResolvedValue([]),
+  clearConversation: jest.fn(),
+}));
+
 beforeEach(() => {
   getTasks.mockResolvedValue({ data: [] });
   getDepartments.mockResolvedValue({ data: [] });

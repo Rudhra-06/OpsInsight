@@ -121,7 +121,9 @@
   height: 100%;
   background: #7487db;
   border-radius: 20px;
+  width: 100%;
   animation: ka-progress-pulse 1s ease-in-out infinite;
+  transition: width 0.3s ease;
 }
 
 @keyframes ka-progress-pulse {

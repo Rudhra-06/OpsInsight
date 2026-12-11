@@ -1,22 +1,15 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import {
-    Bot,
-    Upload,
-    FileText,
-    Trash2,
-    Send,
-    RotateCcw,
-    BookOpen,
-    AlertCircle,
-    FileSearch,
+    Bot, Upload, FileText, Trash2, Send, RotateCcw,
+    BookOpen, AlertCircle, FileSearch,
 } from "lucide-react";
+import { askQuestion } from "../services/api";
 import {
-    uploadDocument,
-    getDocuments,
-    deleteDocument,
-    sendChatMessage,
-    clearConversation,
-} from "../services/api";
+    saveDocument, getDocuments, deleteDocument,
+    saveChunks, getAllChunks, deleteChunksByDocumentId,
+    saveMessage, getConversation, clearConversation,
+} from "../services/indexedDbService";
+import { extractPdfText, chunkPages, retrieveChunks } from "../services/pdfService";
 import "../styles/KnowledgeAssistant.css";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -27,38 +20,23 @@ function formatFileSize(bytes) {
     return (bytes / (1024 * 1024)).toFixed(1) + " MB";
 }
 
-function getDocExtension(fileName) {
-    if (!fileName) return "DOC";
-    const ext = fileName.split(".").pop().toLowerCase();
-    if (ext === "pdf") return "pdf";
-    if (ext === "docx" || ext === "doc") return "docx";
-    return "txt";
-}
-
 function formatTime(date) {
-    return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    return new Date(date).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
 
-/**
- * Very basic markdown-ish renderer:
- * converts **bold** to <strong>, *italic* to <em>, and \n to <br/>.
- */
 function RenderMarkdown({ text }) {
     const lines = text.split("\n");
     return (
         <span>
             {lines.map((line, li) => {
-                // Split by **bold** and *italic*
                 const parts = line.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);
                 return (
                     <React.Fragment key={li}>
                         {parts.map((part, pi) => {
-                            if (part.startsWith("**") && part.endsWith("**")) {
+                            if (part.startsWith("**") && part.endsWith("**"))
                                 return <strong key={pi}>{part.slice(2, -2)}</strong>;
-                            }
-                            if (part.startsWith("*") && part.endsWith("*")) {
+                            if (part.startsWith("*") && part.endsWith("*"))
                                 return <em key={pi}>{part.slice(1, -1)}</em>;
-                            }
                             return <span key={pi}>{part}</span>;
                         })}
                         {li < lines.length - 1 && <br />}
@@ -69,65 +47,9 @@ function RenderMarkdown({ text }) {
     );
 }
 
-// ─── Sub-components ───────────────────────────────────────────────────────────
+// ─── Upload Zone ──────────────────────────────────────────────────────────────
 
-function DocIcon({ fileName }) {
-    const ext = getDocExtension(fileName);
-    return (
-        <div className={`ka-doc-icon ${ext}`}>
-            {ext.toUpperCase().slice(0, 3)}
-        </div>
-    );
-}
-
-function DocumentList({ documents, onDelete, loading }) {
-    if (loading) {
-        return <p className="ka-empty-docs">Loading documents…</p>;
-    }
-    if (documents.length === 0) {
-        return (
-            <p className="ka-empty-docs">
-                No documents yet. Upload PDF, DOCX, or TXT files above.
-            </p>
-        );
-    }
-    return (
-        <div className="ka-doc-list">
-            {documents.map((doc) => (
-                <div key={doc.id} className="ka-doc-item">
-                    <DocIcon fileName={doc.originalFileName} />
-                    <div className="ka-doc-info">
-                        <div className="ka-doc-name" title={doc.originalFileName}>
-                            {doc.originalFileName}
-                        </div>
-                        <div className="ka-doc-meta">
-                            {formatFileSize(doc.fileSize)}
-                            {doc.chunkCount > 0 && ` · ${doc.chunkCount} chunks`}
-                        </div>
-                        <span className={`ka-doc-status ${doc.status.toLowerCase()}`}>
-                            {doc.status === "READY"
-                                ? "Ready"
-                                : doc.status === "PROCESSING"
-                                ? "Processing…"
-                                : doc.status === "PENDING"
-                                ? "Pending"
-                                : "Failed"}
-                        </span>
-                    </div>
-                    <button
-                        className="ka-doc-delete"
-                        onClick={() => onDelete(doc.id)}
-                        title="Delete document"
-                    >
-                        <Trash2 size={14} />
-                    </button>
-                </div>
-            ))}
-        </div>
-    );
-}
-
-function UploadZone({ onUpload, uploading }) {
+function UploadZone({ onUpload, uploading, progress }) {
     const [dragOver, setDragOver] = useState(false);
     const [uploadError, setUploadError] = useState(null);
     const inputRef = useRef(null);
@@ -136,14 +58,20 @@ function UploadZone({ onUpload, uploading }) {
         if (!files || files.length === 0) return;
         const file = files[0];
         setUploadError(null);
+
+        if (file.type !== "application/pdf") {
+            setUploadError("Only PDF files are supported.");
+            return;
+        }
+        if (file.size > 20 * 1024 * 1024) {
+            setUploadError("File exceeds the 20 MB limit.");
+            return;
+        }
+
         try {
             await onUpload(file);
         } catch (err) {
-            const msg =
-                err.response?.data?.error ||
-                err.message ||
-                "Upload failed. Please try again.";
-            setUploadError(msg);
+            setUploadError(err.message || "Upload failed. Please try again.");
         }
     };
 
@@ -153,24 +81,18 @@ function UploadZone({ onUpload, uploading }) {
                 className={`ka-upload-zone ${dragOver ? "drag-over" : ""}`}
                 onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
                 onDragLeave={() => setDragOver(false)}
-                onDrop={(e) => {
-                    e.preventDefault();
-                    setDragOver(false);
-                    handleFiles(e.dataTransfer.files);
-                }}
+                onDrop={(e) => { e.preventDefault(); setDragOver(false); handleFiles(e.dataTransfer.files); }}
             >
                 <input
                     ref={inputRef}
                     type="file"
-                    accept=".pdf,.docx,.doc,.txt"
+                    accept=".pdf"
                     onChange={(e) => handleFiles(e.target.files)}
                     disabled={uploading}
                 />
-                <div className="ka-upload-icon">
-                    <Upload size={20} />
-                </div>
-                <p>Drag &amp; drop a file here, or</p>
-                <span>Supports PDF, DOCX, TXT — max 20 MB</span>
+                <div className="ka-upload-icon"><Upload size={20} /></div>
+                <p>Drag &amp; drop a PDF here, or</p>
+                <span>PDF only — max 20 MB</span>
                 <br />
                 <button
                     className="ka-upload-btn"
@@ -178,20 +100,62 @@ function UploadZone({ onUpload, uploading }) {
                     disabled={uploading}
                 >
                     <Upload size={13} />
-                    {uploading ? "Uploading…" : "Choose File"}
+                    {uploading ? "Processing…" : "Choose PDF"}
                 </button>
                 {uploading && (
                     <div className="ka-upload-progress">
-                        <div className="ka-upload-progress-bar" />
+                        <div
+                            className="ka-upload-progress-bar"
+                            style={progress != null ? { width: `${progress}%`, animation: "none" } : {}}
+                        />
                     </div>
                 )}
             </div>
             {uploadError && (
                 <div className="ka-error-banner" style={{ margin: "8px 0 0" }}>
-                    <AlertCircle size={14} />
-                    {uploadError}
+                    <AlertCircle size={14} />{uploadError}
                 </div>
             )}
+        </div>
+    );
+}
+
+// ─── Document List ────────────────────────────────────────────────────────────
+
+function DocumentList({ documents, onDelete, loading }) {
+    if (loading) return <p className="ka-empty-docs">Loading documents…</p>;
+    if (!documents.length)
+        return <p className="ka-empty-docs">No documents yet. Upload a PDF above.</p>;
+
+    return (
+        <div className="ka-doc-list">
+            {documents.map((doc) => (
+                <div key={doc.id} className="ka-doc-item">
+                    <div className="ka-doc-icon pdf">PDF</div>
+                    <div className="ka-doc-info">
+                        <div className="ka-doc-name" title={doc.name}>{doc.name}</div>
+                        <div className="ka-doc-meta">
+                            {formatFileSize(doc.size)}
+                            {doc.pageCount ? ` · ${doc.pageCount} pages` : ""}
+                            {doc.chunkCount ? ` · ${doc.chunkCount} chunks` : ""}
+                        </div>
+                        <span className={`ka-doc-status ${doc.status.toLowerCase()}`}>
+                            {doc.status === "READY" ? "Ready"
+                                : doc.status === "PROCESSING" ? "Processing…"
+                                : doc.status === "FAILED" ? "Failed"
+                                : "Pending"}
+                        </span>
+                        {doc.status === "FAILED" && doc.errorMessage && (
+                            <div style={{ fontSize: 10, color: "#d26767", marginTop: 3 }}>
+                                {doc.errorMessage}
+                            </div>
+                        )}
+                    </div>
+                    <button className="ka-doc-delete" onClick={() => onDelete(doc.id)} title="Delete document">
+                        <Trash2 size={14} />
+                    </button>
+                </div>
+            ))}
         </div>
     );
 }
@@ -199,74 +163,98 @@ function UploadZone({ onUpload, uploading }) {
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
 function KnowledgeAssistant() {
-    // Session ID: generated once per browser session
-    const [sessionId] = useState(() => {
-        const stored = sessionStorage.getItem("rag-session-id");
-        if (stored) return stored;
-        const id = crypto.randomUUID();
-        sessionStorage.setItem("rag-session-id", id);
-        return id;
-    });
-
-    // Document state
     const [documents, setDocuments] = useState([]);
     const [docsLoading, setDocsLoading] = useState(true);
     const [uploading, setUploading] = useState(false);
+    const [uploadProgress, setUploadProgress] = useState(null);
 
-    // Chat state
-    const [messages, setMessages] = useState([]); // { role: 'user'|'ai', text, sources, time }
+    const [messages, setMessages] = useState([]);
     const [inputText, setInputText] = useState("");
     const [chatLoading, setChatLoading] = useState(false);
     const [chatError, setChatError] = useState(null);
 
     const messagesEndRef = useRef(null);
-    const textareaRef = useRef(null);
 
-    // ─── Auto-scroll to bottom of chat ───────────────────────────────────────
     useEffect(() => {
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
     }, [messages, chatLoading]);
 
-    // ─── Load document list on mount ──────────────────────────────────────────
-    const fetchDocuments = useCallback(async () => {
+    // Load documents and conversation from IndexedDB on mount
+    const loadState = useCallback(async () => {
         try {
-            const res = await getDocuments();
-            setDocuments(res.data);
+            const [docs, msgs] = await Promise.all([getDocuments(), getConversation()]);
+            setDocuments(docs.sort((a, b) => b.uploadedAt - a.uploadedAt));
+            setMessages(msgs);
         } catch (err) {
-            console.error("Failed to load documents:", err);
+            console.error("Failed to load state from IndexedDB:", err);
         } finally {
             setDocsLoading(false);
         }
     }, []);
 
-    useEffect(() => {
-        fetchDocuments();
-    }, [fetchDocuments]);
-
-    // Poll status of PENDING/PROCESSING documents every 3 seconds
-    useEffect(() => {
-        const hasPending = documents.some(
-            (d) => d.status === "PENDING" || d.status === "PROCESSING"
-        );
-        if (!hasPending) return;
-        const timer = setInterval(fetchDocuments, 3000);
-        return () => clearInterval(timer);
-    }, [documents, fetchDocuments]);
+    useEffect(() => { loadState(); }, [loadState]);
 
     // ─── Upload ───────────────────────────────────────────────────────────────
+
     const handleUpload = async (file) => {
+        // Duplicate check
+        const existing = documents.find((d) => d.name === file.name && d.size === file.size);
+        if (existing) throw new Error(`"${file.name}" is already uploaded.`);
+
         setUploading(true);
+        setUploadProgress(10);
+
+        const id = crypto.randomUUID();
+        const doc = {
+            id,
+            name: file.name,
+            size: file.size,
+            status: "PROCESSING",
+            uploadedAt: Date.now(),
+            pageCount: null,
+            chunkCount: null,
+            errorMessage: null,
+            // Store the PDF binary in IndexedDB (not localStorage)
+            fileData: await file.arrayBuffer(),
+        };
+
+        await saveDocument(doc);
+        setDocuments((prev) => [doc, ...prev]);
+        setUploadProgress(25);
+
         try {
-            const formData = new FormData();
-            formData.append("file", file);
-            const res = await uploadDocument(formData);
-            setDocuments((prev) => [res.data, ...prev]);
+            const { pages, pageCount } = await extractPdfText(file);
+            setUploadProgress(60);
+
+            const chunks = chunkPages(pages, id, file.name);
+            setUploadProgress(80);
+
+            await saveChunks(chunks);
+            setUploadProgress(95);
+
+            const updated = {
+                ...doc,
+                status: "READY",
+                pageCount,
+                chunkCount: chunks.length,
+                fileData: doc.fileData,
+            };
+            await saveDocument(updated);
+            setDocuments((prev) => prev.map((d) => (d.id === id ? updated : d)));
+        } catch (err) {
+            const failed = { ...doc, status: "FAILED", errorMessage: err.message };
+            await saveDocument(failed);
+            await deleteChunksByDocumentId(id);
+            setDocuments((prev) => prev.map((d) => (d.id === id ? failed : d)));
+            throw err;
         } finally {
             setUploading(false);
+            setUploadProgress(null);
         }
     };
 
     // ─── Delete document ──────────────────────────────────────────────────────
+
     const handleDeleteDoc = async (id) => {
         try {
             await deleteDocument(id);
@@ -277,65 +265,91 @@ function KnowledgeAssistant() {
     };
 
     // ─── Send message ─────────────────────────────────────────────────────────
+
     const handleSend = async () => {
         const question = inputText.trim();
         if (!question || chatLoading) return;
 
         setInputText("");
         setChatError(null);
-        setMessages((prev) => [
-            ...prev,
-            { role: "user", text: question, time: new Date() },
-        ]);
+
+        const userMsg = { role: "user", text: question, time: Date.now() };
+        setMessages((prev) => [...prev, userMsg]);
+        await saveMessage(userMsg);
         setChatLoading(true);
 
         try {
-            const res = await sendChatMessage(question, sessionId);
-            const { answer, sources } = res.data;
-            setMessages((prev) => [
-                ...prev,
-                { role: "ai", text: answer, sources: sources || [], time: new Date() },
-            ]);
-        } catch (err) {
-            const errMsg =
-                err.response?.data?.error ||
-                "An error occurred. Please try again.";
-            setChatError(errMsg);
-            setMessages((prev) => [
-                ...prev,
-                {
+            // Retrieve relevant chunks via BM25
+            const allChunks = await getAllChunks();
+            const relevant = retrieveChunks(question, allChunks);
+
+            if (!relevant.length) {
+                const noCtxMsg = {
                     role: "ai",
-                    text: "Sorry, I encountered an error. Please try again.",
+                    text: "I could not find relevant information in the uploaded documents to answer this question. Please upload documents that contain the relevant content.",
                     sources: [],
-                    time: new Date(),
-                    isError: true,
-                },
-            ]);
+                    time: Date.now(),
+                };
+                setMessages((prev) => [...prev, noCtxMsg]);
+                await saveMessage(noCtxMsg);
+                return;
+            }
+
+            const res = await askQuestion(
+                question,
+                relevant.map((c) => ({
+                    text: c.text,
+                    documentName: c.documentName,
+                    pageNumber: c.pageNumber,
+                }))
+            );
+
+            // Deduplicate sources by documentId+pageNumber
+            const seen = new Set();
+            const sources = relevant
+                .filter((c) => {
+                    const key = `${c.documentId}:${c.pageNumber}`;
+                    if (seen.has(key)) return false;
+                    seen.add(key);
+                    return true;
+                })
+                .map((c) => ({ documentId: c.documentId, fileName: c.documentName, pageNumber: c.pageNumber }));
+
+            const aiMsg = {
+                role: "ai",
+                text: res.data.answer,
+                sources,
+                time: Date.now(),
+            };
+            setMessages((prev) => [...prev, aiMsg]);
+            await saveMessage(aiMsg);
+        } catch (err) {
+            const errText =
+                err.response?.data?.error ||
+                (err.code === "ERR_NETWORK"
+                    ? "Cannot reach the backend. Make sure the Spring Boot server is running on port 8080."
+                    : "An error occurred while generating the answer. Please try again.");
+            setChatError(errText);
+            const errMsg = { role: "ai", text: errText, sources: [], time: Date.now(), isError: true };
+            setMessages((prev) => [...prev, errMsg]);
+            await saveMessage(errMsg);
         } finally {
             setChatLoading(false);
         }
     };
 
     // ─── Clear conversation ───────────────────────────────────────────────────
+
     const handleClear = async () => {
-        try {
-            await clearConversation(sessionId);
-        } catch (err) {
-            console.error("Failed to clear session on server:", err);
-        }
+        await clearConversation();
         setMessages([]);
         setChatError(null);
     };
 
-    // ─── Keyboard handler for textarea ────────────────────────────────────────
     const handleKeyDown = (e) => {
-        if (e.key === "Enter" && !e.shiftKey) {
-            e.preventDefault();
-            handleSend();
-        }
+        if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); }
     };
 
-    // ─── Auto-resize textarea ─────────────────────────────────────────────────
     const handleInputChange = (e) => {
         setInputText(e.target.value);
         const ta = e.target;
@@ -343,151 +357,106 @@ function KnowledgeAssistant() {
         ta.style.height = Math.min(ta.scrollHeight, 120) + "px";
     };
 
+    const readyDocs = documents.filter((d) => d.status === "READY");
+
     return (
         <div className="dashboard-content">
             <div className="welcome-section">
                 <div>
                     <h1>AI Knowledge Assistant</h1>
-                    <p>Upload business documents and ask questions — answers drawn directly from your content.</p>
+                    <p>Upload PDF documents and ask questions — answers drawn directly from your content.</p>
                 </div>
             </div>
 
             <div className="ka-layout">
-                {/* ─── Left Panel: Documents ─────────────────────────────── */}
+                {/* ─── Left Panel ─────────────────────────────────────────── */}
                 <div className="ka-docs-panel">
-                    {/* Upload area */}
                     <div className="ka-panel-card">
-                        <div className="ka-panel-title">
-                            <Upload size={15} />
-                            Upload Documents
-                        </div>
-                        <UploadZone onUpload={handleUpload} uploading={uploading} />
+                        <div className="ka-panel-title"><Upload size={15} />Upload Documents</div>
+                        <UploadZone onUpload={handleUpload} uploading={uploading} progress={uploadProgress} />
                     </div>
 
-                    {/* Document list */}
                     <div className="ka-panel-card">
                         <div className="ka-panel-title">
-                            <FileText size={15} />
-                            Uploaded Documents
-                            <span
-                                style={{
-                                    marginLeft: "auto",
-                                    background: "#edf0ff",
-                                    color: "#657bd0",
-                                    borderRadius: "20px",
-                                    padding: "2px 8px",
-                                    fontSize: "10px",
-                                    fontWeight: 700,
-                                }}
-                            >
+                            <FileText size={15} />Uploaded Documents
+                            <span style={{ marginLeft: "auto", background: "#edf0ff", color: "#657bd0", borderRadius: "20px", padding: "2px 8px", fontSize: "10px", fontWeight: 700 }}>
                                 {documents.length}
                             </span>
                         </div>
-                        <DocumentList
-                            documents={documents}
-                            onDelete={handleDeleteDoc}
-                            loading={docsLoading}
-                        />
+                        <DocumentList documents={documents} onDelete={handleDeleteDoc} loading={docsLoading} />
                     </div>
 
-                    {/* Info card */}
                     <div className="ka-panel-card" style={{ background: "#edf0ff", border: "none" }}>
                         <div className="ka-panel-title" style={{ color: "#657bd0", marginBottom: 8 }}>
-                            <BookOpen size={15} />
-                            How It Works
+                            <BookOpen size={15} />How It Works
                         </div>
                         <p style={{ fontSize: 11, color: "#7487db", lineHeight: 1.7 }}>
-                            Documents are split into semantic chunks, embedded, and stored. When
-                            you ask a question, the most relevant chunks are retrieved and passed
-                            to the AI to generate an accurate, cited answer.
+                            PDFs are processed entirely in your browser using PDF.js. Text is extracted,
+                            split into chunks, and stored in IndexedDB. When you ask a question, relevant
+                            chunks are found using BM25 ranking and sent to Gemini for an answer.
+                            Your documents never leave your browser except as text context for AI generation.
                         </p>
                     </div>
                 </div>
 
-                {/* ─── Right Panel: Chat ─────────────────────────────────── */}
+                {/* ─── Right Panel: Chat ───────────────────────────────────── */}
                 <div className="ka-chat-panel">
-                    {/* Chat header */}
                     <div className="ka-chat-header">
                         <div className="ka-chat-header-left">
-                            <div className="ka-chat-avatar">
-                                <Bot size={20} />
-                            </div>
+                            <div className="ka-chat-avatar"><Bot size={20} /></div>
                             <div>
                                 <h3>OpsInsight Assistant</h3>
-                                <p>Ask questions about your uploaded documents</p>
+                                <p>
+                                    {readyDocs.length === 0
+                                        ? "Upload a PDF to get started"
+                                        : `${readyDocs.length} document${readyDocs.length > 1 ? "s" : ""} ready`}
+                                </p>
                             </div>
                         </div>
                         {messages.length > 0 && (
                             <button className="ka-clear-btn" onClick={handleClear}>
-                                <RotateCcw size={13} />
-                                Clear Chat
+                                <RotateCcw size={13} />Clear Chat
                             </button>
                         )}
                     </div>
 
-                    {/* Messages */}
                     <div className="ka-chat-messages">
                         {messages.length === 0 ? (
                             <div className="ka-welcome">
-                                <div className="ka-welcome-icon">
-                                    <FileSearch size={26} />
-                                </div>
+                                <div className="ka-welcome-icon"><FileSearch size={26} /></div>
                                 <h3>Ask me anything</h3>
-                                <p>
-                                    Upload documents on the left, then type your question below.
-                                    I will search through your documents and provide answers with
-                                    source citations.
-                                </p>
+                                <p>Upload PDFs on the left, then type your question below. I will search through your documents and provide answers with source citations.</p>
                             </div>
                         ) : (
                             messages.map((msg, idx) => (
                                 <div key={idx} className={`ka-message ${msg.role}`}>
                                     <div className="ka-msg-avatar">
-                                        {msg.role === "ai" ? (
-                                            <Bot size={16} />
-                                        ) : (
-                                            "A"
-                                        )}
+                                        {msg.role === "ai" ? <Bot size={16} /> : "A"}
                                     </div>
                                     <div className="ka-msg-body">
                                         <div className="ka-msg-bubble">
                                             <RenderMarkdown text={msg.text} />
                                         </div>
-                                        {/* Source citations */}
-                                        {msg.role === "ai" &&
-                                            msg.sources &&
-                                            msg.sources.length > 0 && (
-                                                <div className="ka-sources">
-                                                    <div className="ka-sources-label">Sources</div>
-                                                    {/* Deduplicate by documentId */}
-                                                    {[
-                                                        ...new Map(
-                                                            msg.sources.map((s) => [s.documentId, s])
-                                                        ).values(),
-                                                    ].map((src, si) => (
-                                                        <div key={si} className="ka-source-chip">
-                                                            <FileText size={10} />
-                                                            {src.fileName}
-                                                            {src.pageNumber != null &&
-                                                                ` · p.${src.pageNumber}`}
-                                                        </div>
-                                                    ))}
-                                                </div>
-                                            )}
-                                        <div className="ka-msg-time">
-                                            {formatTime(msg.time)}
-                                        </div>
+                                        {msg.role === "ai" && msg.sources?.length > 0 && (
+                                            <div className="ka-sources">
+                                                <div className="ka-sources-label">Sources</div>
+                                                {msg.sources.map((src, si) => (
+                                                    <div key={si} className="ka-source-chip">
+                                                        <FileText size={10} />
+                                                        {src.fileName}{src.pageNumber != null ? ` · p.${src.pageNumber}` : ""}
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
+                                        <div className="ka-msg-time">{formatTime(msg.time)}</div>
                                     </div>
                                 </div>
                             ))
                         )}
 
-                        {/* Typing indicator */}
                         {chatLoading && (
                             <div className="ka-message ai">
-                                <div className="ka-msg-avatar">
-                                    <Bot size={16} />
-                                </div>
+                                <div className="ka-msg-avatar"><Bot size={16} /></div>
                                 <div className="ka-typing">
                                     <div className="ka-typing-dot" />
                                     <div className="ka-typing-dot" />
@@ -495,35 +464,34 @@ function KnowledgeAssistant() {
                                 </div>
                             </div>
                         )}
-
                         <div ref={messagesEndRef} />
                     </div>
 
-                    {/* Error banner */}
                     {chatError && (
                         <div className="ka-error-banner">
-                            <AlertCircle size={14} />
-                            {chatError}
+                            <AlertCircle size={14} />{chatError}
                         </div>
                     )}
 
-                    {/* Input area */}
                     <div className="ka-chat-input-area">
                         <div className="ka-input-wrapper">
                             <textarea
-                                ref={textareaRef}
                                 rows={1}
-                                placeholder="Ask a question about your documents… (Enter to send)"
+                                placeholder={
+                                    readyDocs.length === 0
+                                        ? "Upload a PDF first…"
+                                        : "Ask a question about your documents… (Enter to send)"
+                                }
                                 value={inputText}
                                 onChange={handleInputChange}
                                 onKeyDown={handleKeyDown}
-                                disabled={chatLoading}
+                                disabled={chatLoading || readyDocs.length === 0}
                             />
                         </div>
                         <button
                             className="ka-send-btn"
                             onClick={handleSend}
-                            disabled={!inputText.trim() || chatLoading}
+                            disabled={!inputText.trim() || chatLoading || readyDocs.length === 0}
                             title="Send message"
                         >
                             <Send size={16} />
